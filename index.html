@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="AirCalc NYC — Calculadora inteligente de inversión y rentabilidad para Airbnb en Nueva York. Basada en datos reales de 48,884 propiedades.">
+    <title>AirCalc NYC — Calculadora Inteligente de Airbnb</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #f0f0f3;
+            --bg-card: #ffffff;
+            --border: #e2e2e8;
+            --border-hover: #d0d0d8;
+            --rausch: #FF5A5F;
+            --babu: #00A699;
+            --arches: #FC642D;
+            --hof: #484848;
+            --foggy: #767676;
+            --text: #2d2d2d;
+            --text-secondary: #767676;
+            --text-muted: #a0a0a0;
+            --shadow: 0 1px 3px rgba(0,0,0,0.06);
+            --shadow-hover: 0 4px 12px rgba(0,0,0,0.08);
+            --radius: 8px;
+            --transition: 250ms ease;
+            --font: 'Inter', -apple-system, sans-serif;
+            --font-heading: 'Outfit', -apple-system, sans-serif;
+        }
+
+        html, body {
+            height: 100%; overflow: hidden;
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.4;
+        }
+
+        /* ===== APP SHELL — fixed viewport ===== */
+        .app {
+            display: flex; flex-direction: column;
+            height: 100vh; overflow: hidden;
+        }
+
+        /* ===== HEADER ===== */
+        .header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 24px; height: 48px; flex-shrink: 0;
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header-left { display: flex; align-items: center; gap: 8px; }
+
+        .header-dot {
+            width: 11px; height: 11px; border-radius: 50%;
+            background: var(--rausch); flex-shrink: 0;
+        }
+
+        .header-title {
+            font-family: var(--font-heading); font-weight: 700;
+            font-size: 1.05rem; color: var(--hof);
+        }
+
+        .header-right {
+            font-size: 0.82rem; color: var(--foggy);
+        }
+        .header-right strong { color: var(--hof); font-weight: 600; }
+
+        /* ===== TAB BAR ===== */
+        .tab-bar {
+            display: flex; align-items: center; gap: 0;
+            padding: 0 24px; height: 46px; flex-shrink: 0;
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .tab {
+            padding: 0 20px; height: 46px;
+            display: flex; align-items: center;
+            font-size: 0.84rem; font-weight: 500;
+            color: var(--foggy); cursor: pointer;
+            border: none; background: none;
+            border-bottom: 2px solid transparent;
+            transition: all var(--transition);
+            font-family: var(--font);
+            text-transform: uppercase; letter-spacing: 0.6px;
+        }
+
+        .tab:hover { color: var(--hof); }
+        .tab.active { color: var(--rausch); border-bottom-color: var(--rausch); font-weight: 700; }
+
+        .tab-separator {
+            width: 1px; height: 20px; background: var(--border);
+            margin: 0 4px; flex-shrink: 0;
+        }
+
+        .tab-clean {
+            margin-left: 10px; padding: 5px 16px;
+            font-size: 0.78rem; font-weight: 500;
+            color: var(--foggy); background: var(--bg);
+            border: 1px solid var(--border); border-radius: 14px;
+            cursor: pointer; transition: all var(--transition);
+            font-family: var(--font);
+        }
+        .tab-clean:hover { border-color: var(--rausch); color: var(--rausch); }
+
+        /* ===== PANELS ===== */
+        .panel {
+            display: none; flex: 1; overflow: hidden;
+            padding: 16px 24px;
+        }
+        .panel.active { display: flex; flex-direction: column; }
+
+        /* ===== KPI ROW ===== */
+        .kpi-row {
+            display: grid; grid-template-columns: repeat(4, 1fr);
+            gap: 12px; flex-shrink: 0; margin-bottom: 12px;
+        }
+
+        .kpi {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--rausch);
+            border-radius: var(--radius);
+            padding: 12px 14px;
+            box-shadow: var(--shadow);
+            transition: box-shadow var(--transition);
+        }
+        .kpi:hover { box-shadow: var(--shadow-hover); }
+
+        .kpi-label {
+            font-size: 0.72rem; font-weight: 600;
+            color: var(--foggy); text-transform: uppercase;
+            letter-spacing: 0.5px; margin-bottom: 4px;
+        }
+
+        .kpi-value {
+            font-family: var(--font-heading); font-size: 1.45rem;
+            font-weight: 800; color: var(--hof); line-height: 1.2;
+        }
+
+        .kpi-sub { font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; }
+
+        .kpi.accent-babu { border-left-color: var(--babu); }
+        .kpi.accent-arches { border-left-color: var(--arches); }
+
+        /* ===== CARD ===== */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 16px;
+            overflow: hidden;
+        }
+        .card:hover { box-shadow: var(--shadow-hover); }
+
+        .card-title {
+            font-family: var(--font-heading); font-size: 0.95rem;
+            font-weight: 700; color: var(--hof); margin-bottom: 12px;
+        }
+
+        .card-subtitle {
+            font-size: 0.76rem; color: var(--text-muted);
+            font-weight: 400; margin-left: 6px;
+        }
+
+        /* ===== GRID LAYOUTS ===== */
+        .content-grid {
+            flex: 1; display: grid;
+            gap: 12px; min-height: 0;
+        }
+
+        .content-grid.g-2x2 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+        .content-grid.g-sidebar { grid-template-columns: 300px 1fr; grid-template-rows: 1fr; }
+        .content-grid.g-3col { grid-template-columns: 1fr 1fr 1fr; grid-template-rows: 1fr; }
+
+        /* ===== CONTROLS ===== */
+        .control-group { margin-bottom: 14px; }
+        .control-group:last-child { margin-bottom: 0; }
+
+        .control-label {
+            font-size: 0.76rem; font-weight: 600;
+            color: var(--foggy); text-transform: uppercase;
+            letter-spacing: 0.4px; margin-bottom: 6px;
+        }
+
+        /* Borough pills */
+        .pill-group { display: flex; flex-wrap: wrap; gap: 5px; }
+
+        .pill {
+            padding: 6px 12px; font-size: 0.78rem; font-weight: 500;
+            background: var(--bg); border: 1px solid var(--border);
+            border-radius: 14px; cursor: pointer;
+            color: var(--foggy); transition: all var(--transition);
+            font-family: var(--font);
+        }
+        .pill:hover { border-color: var(--hof); color: var(--hof); }
+        .pill.active {
+            background: var(--rausch); color: white;
+            border-color: var(--rausch);
+        }
+
+        /* Toggle buttons */
+        .toggle-group { display: flex; gap: 4px; }
+
+        .toggle-btn {
+            flex: 1; padding: 7px 10px; font-size: 0.78rem; font-weight: 500;
+            background: var(--bg); border: 1px solid var(--border);
+            border-radius: 6px; cursor: pointer;
+            color: var(--foggy); transition: all var(--transition);
+            font-family: var(--font); text-align: center;
+        }
+        .toggle-btn:hover { border-color: var(--hof); color: var(--hof); }
+        .toggle-btn.active {
+            background: var(--hof); color: white; border-color: var(--hof);
+        }
+
+        /* Range sliders */
+        .slider-row {
+            display: flex; align-items: center; gap: 10px;
+            margin-bottom: 10px;
+        }
+        .slider-row:last-child { margin-bottom: 0; }
+
+        .slider-name {
+            font-size: 0.76rem; color: var(--foggy); font-weight: 500;
+            width: 95px; flex-shrink: 0;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none; appearance: none;
+            flex: 1; height: 5px;
+            background: #e0e0e5; border-radius: 3px;
+            outline: none; cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none;
+            width: 16px; height: 16px;
+            background: var(--rausch); border-radius: 50%;
+            cursor: pointer; box-shadow: 0 1px 4px rgba(255,90,95,0.3);
+            transition: transform var(--transition);
+        }
+        input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+        input[type="range"]::-moz-range-thumb {
+            width: 16px; height: 16px;
+            background: var(--rausch); border-radius: 50%;
+            border: none; cursor: pointer;
+        }
+
+        .slider-val {
+            font-family: var(--font-heading); font-size: 0.92rem;
+            font-weight: 700; color: var(--hof);
+            min-width: 58px; text-align: right;
+        }
+
+        /* Select */
+        .select-custom {
+            width: 100%; padding: 7px 10px;
+            background: var(--bg); border: 1px solid var(--border);
+            border-radius: 6px; font-family: var(--font);
+            font-size: 0.75rem; color: var(--hof);
+            cursor: pointer; outline: none;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' fill='%23767676' viewBox='0 0 16 16'%3E%3Cpath d='M8 12L2 6h12z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            padding-right: 28px;
+        }
+        .select-custom:focus { border-color: var(--rausch); }
+
+        /* ===== COMPARATOR BARS ===== */
+        .cmp-row {
+            display: grid; grid-template-columns: 1fr 110px 1fr;
+            align-items: center; gap: 10px; margin-bottom: 10px;
+        }
+        .cmp-row:last-child { margin-bottom: 0; }
+
+        .cmp-bar-wrap {
+            height: 38px; background: var(--bg);
+            border-radius: 6px; overflow: hidden; position: relative;
+        }
+        .cmp-bar-wrap.left { direction: rtl; }
+
+        .cmp-bar {
+            height: 100%; border-radius: 6px;
+            display: flex; align-items: center;
+            padding: 0 12px; font-size: 0.82rem;
+            font-weight: 700; color: white;
+            transition: width 0.7s ease; min-width: 48px;
+            white-space: nowrap;
+        }
+        .cmp-bar.bar-left {
+            background: var(--rausch); justify-content: flex-start; direction: ltr;
+        }
+        .cmp-bar.bar-right { background: var(--babu); justify-content: flex-end; }
+
+        .cmp-metric {
+            font-size: 0.72rem; font-weight: 700;
+            color: var(--foggy); text-align: center;
+            text-transform: uppercase; letter-spacing: 0.4px;
+            line-height: 1.2;
+        }
+
+        .winner-tag {
+            position: absolute; top: -7px; right: -4px;
+            background: var(--arches); color: white;
+            font-size: 0.6rem; font-weight: 800;
+            padding: 2px 6px; border-radius: 6px;
+            animation: popIn 0.4s cubic-bezier(0.68,-0.55,0.265,1.55);
+        }
+        .cmp-bar-wrap.left .winner-tag { right: auto; left: -4px; }
+
+        @keyframes popIn { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+
+        /* VS badge */
+        .vs-circle {
+            width: 32px; height: 32px; margin: 0 auto;
+            background: var(--hof); border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-family: var(--font-heading); font-weight: 800;
+            font-size: 0.65rem; color: white;
+        }
+
+        /* ===== SATURATION BAR ===== */
+        .sat-bar-bg {
+            height: 10px; background: #e8e8ec;
+            border-radius: 5px; overflow: hidden; margin-top: 10px;
+        }
+        .sat-bar-fill {
+            height: 100%; border-radius: 5px;
+            background: linear-gradient(90deg, var(--babu), var(--arches), var(--rausch));
+            transition: width 0.7s ease;
+        }
+        .sat-labels {
+            display: flex; justify-content: space-between;
+            font-size: 0.72rem; color: var(--text-muted); margin-top: 5px; font-weight: 500;
+        }
+
+        /* ===== GAUGE SVG ===== */
+        .gauge-wrap { display: flex; flex-direction: column; align-items: center; }
+        .gauge-svg { width: 140px; height: 85px; }
+        .gauge-val-text {
+            font-family: var(--font-heading); font-weight: 800;
+            fill: var(--hof); font-size: 1.3rem;
+        }
+
+        /* ===== DONUT SVG ===== */
+        .donut-wrap { display: flex; align-items: center; gap: 16px; justify-content: center; }
+        .donut-svg { width: 110px; height: 110px; flex-shrink: 0; }
+
+        .legend { display: flex; flex-direction: column; gap: 5px; }
+        .legend-row { display: flex; align-items: center; gap: 6px; font-size: 0.68rem; color: var(--foggy); }
+        .legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+        .legend-num { font-weight: 600; color: var(--hof); margin-left: auto; }
+
+        /* ===== CIRCULAR SCORE ===== */
+        .score-wrap { text-align: center; }
+        .score-svg { width: 110px; height: 110px; transform: rotate(-90deg); }
+        .score-bg { fill: none; stroke: #eee; stroke-width: 8; }
+        .score-fill { fill: none; stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 0.8s ease; }
+        .score-num {
+            font-family: var(--font-heading); font-size: 1.8rem;
+            font-weight: 800; color: var(--hof);
+            margin-top: -78px; position: relative;
+        }
+        .score-label { font-size: 0.65rem; color: var(--text-muted); }
+
+        /* ===== GRADE CARDS ===== */
+        .grade-row { display: flex; gap: 8px; flex-wrap: wrap; }
+        .grade-box {
+            flex: 1; min-width: 70px; text-align: center;
+            background: var(--bg); border-radius: 6px;
+            padding: 8px 4px; border: 1px solid var(--border);
+        }
+        .grade-letter {
+            font-family: var(--font-heading); font-size: 1.3rem;
+            font-weight: 800; line-height: 1;
+        }
+        .grade-name {
+            font-size: 0.58rem; color: var(--foggy);
+            margin-top: 3px; text-transform: uppercase; letter-spacing: 0.3px;
+        }
+        .g-green { color: var(--babu); }
+        .g-orange { color: var(--arches); }
+        .g-red { color: var(--rausch); }
+        .g-gray { color: var(--foggy); }
+
+        /* ===== NEIGHBOURHOOD PILLS ===== */
+        .nb-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+        .nb-pill {
+            display: flex; align-items: center; gap: 5px;
+            padding: 4px 10px; background: var(--bg);
+            border: 1px solid var(--border); border-radius: 12px;
+            font-size: 0.7rem; color: var(--foggy); font-weight: 500;
+        }
+        .nb-rank {
+            width: 16px; height: 16px; background: var(--rausch);
+            border-radius: 50%; color: white; font-size: 0.55rem;
+            font-weight: 700; display: flex; align-items: center;
+            justify-content: center;
+        }
+
+        /* ===== RISK TOGGLE ===== */
+        .risk-group { display: flex; gap: 4px; }
+        .risk-btn {
+            flex: 1; padding: 6px 6px; font-size: 0.68rem;
+            font-weight: 600; text-align: center;
+            background: var(--bg); border: 1px solid var(--border);
+            border-radius: 6px; cursor: pointer;
+            color: var(--foggy); transition: all var(--transition);
+            font-family: var(--font);
+        }
+        .risk-btn:hover { color: var(--hof); }
+        .risk-btn.r-con { background: rgba(0,166,153,0.1); color: var(--babu); border-color: var(--babu); }
+        .risk-btn.r-mod { background: rgba(252,100,45,0.1); color: var(--arches); border-color: var(--arches); }
+        .risk-btn.r-agg { background: rgba(255,90,95,0.1); color: var(--rausch); border-color: var(--rausch); }
+
+        /* ===== ANIMATED NUMBER ===== */
+        .anim { transition: opacity 0.12s; }
+        .anim.flash { opacity: 0.4; }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 900px) {
+            .kpi-row { grid-template-columns: repeat(2, 1fr); }
+            .content-grid.g-sidebar { grid-template-columns: 1fr; }
+            .content-grid.g-2x2 { grid-template-columns: 1fr; }
+            .content-grid.g-3col { grid-template-columns: 1fr; }
+            .panel { overflow-y: auto; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app">
+
+    <!-- HEADER -->
+    <div class="header">
+        <div class="header-left">
+            <div class="header-dot"></div>
+            <div class="header-title">AirCalc · Calculadora de Inversión · Airbnb NYC</div>
+        </div>
+        <div class="header-right">Datos: <strong>48,884 propiedades</strong></div>
+    </div>
+
+    <!-- TAB BAR -->
+    <div class="tab-bar">
+        <button class="tab active" data-tab="revenue">Estimador</button>
+        <div class="tab-separator"></div>
+        <button class="tab" data-tab="compare">Comparador</button>
+        <div class="tab-separator"></div>
+        <button class="tab" data-tab="advisor">Asesor</button>
+        <button class="tab-clean" id="btn-reset">Limpiar</button>
+    </div>
+
+    <!-- ============ PANEL 1: ESTIMADOR ============ -->
+    <div class="panel active" id="p-revenue">
+
+        <!-- KPI row -->
+        <div class="kpi-row">
+            <div class="kpi">
+                <div class="kpi-label">Ingreso Mensual</div>
+                <div class="kpi-value anim" id="kpi-monthly">—</div>
+                <div class="kpi-sub">estimado con ocupación actual</div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-label">Ingreso Anual</div>
+                <div class="kpi-value anim" id="kpi-annual">—</div>
+                <div class="kpi-sub">proyección a 12 meses</div>
+            </div>
+            <div class="kpi accent-babu">
+                <div class="kpi-label">Precio Promedio / Noche</div>
+                <div class="kpi-value anim" id="kpi-avg">—</div>
+                <div class="kpi-sub">promedio del segmento</div>
+            </div>
+            <div class="kpi accent-arches">
+                <div class="kpi-label">Competidores</div>
+                <div class="kpi-value anim" id="kpi-comp">—</div>
+                <div class="kpi-sub">listings en este segmento</div>
+            </div>
+        </div>
+
+        <!-- Content -->
+        <div class="content-grid g-sidebar">
+            <!-- Left: Controls -->
+            <div class="card" style="display:flex;flex-direction:column;overflow-y:auto;">
+                <div class="control-group">
+                    <div class="control-label">Zona</div>
+                    <div class="pill-group" id="borough-pills">
+                        <span class="pill active" data-v="Manhattan">Manhattan</span>
+                        <span class="pill" data-v="Brooklyn">Brooklyn</span>
+                        <span class="pill" data-v="Queens">Queens</span>
+                        <span class="pill" data-v="Bronx">Bronx</span>
+                        <span class="pill" data-v="Staten Island">Staten Is.</span>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <div class="control-label">Tipo</div>
+                    <div class="toggle-group" id="room-toggle">
+                        <button class="toggle-btn active" data-v="Entire home/apt">Casa/depto</button>
+                        <button class="toggle-btn" data-v="Private room">Privada</button>
+                        <button class="toggle-btn" data-v="Shared room">Compartida</button>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <div class="control-label">Parámetros</div>
+                    <div class="slider-row">
+                        <span class="slider-name">Precio/noche</span>
+                        <input type="range" id="sl-price" min="10" max="1000" value="150" step="5">
+                        <span class="slider-val" id="sv-price">$150</span>
+                    </div>
+                    <div class="slider-row">
+                        <span class="slider-name">Ocupación</span>
+                        <input type="range" id="sl-ocu" min="0" max="100" value="65" step="1">
+                        <span class="slider-val" id="sv-ocu">65%</span>
+                    </div>
+                    <div class="slider-row">
+                        <span class="slider-name">Noches mín.</span>
+                        <input type="range" id="sl-nights" min="1" max="30" value="3" step="1">
+                        <span class="slider-val" id="sv-nights">3</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Charts -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:12px;min-height:0;">
+                <!-- Gauge -->
+                <div class="card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                    <div class="card-title">Posición competitiva</div>
+                    <div class="gauge-wrap">
+                        <svg class="gauge-svg" viewBox="0 0 200 120">
+                            <defs>
+                                <linearGradient id="gG" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" stop-color="#FF5A5F"/>
+                                    <stop offset="50%" stop-color="#FC642D"/>
+                                    <stop offset="100%" stop-color="#00A699"/>
+                                </linearGradient>
+                            </defs>
+                            <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#eee" stroke-width="10" stroke-linecap="round"/>
+                            <path id="gauge-arc" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="url(#gG)" stroke-width="10" stroke-linecap="round" stroke-dasharray="251.2" stroke-dashoffset="125.6" style="transition:stroke-dashoffset 0.7s ease;"/>
+                            <text x="100" y="88" text-anchor="middle" class="gauge-val-text" id="gauge-txt">50%</text>
+                            <text x="100" y="108" text-anchor="middle" fill="#767676" font-size="9" font-family="Inter">vs. promedio del mercado</text>
+                        </svg>
+                    </div>
+                    <div id="gauge-msg" style="font-size:0.7rem;color:var(--foggy);text-align:center;margin-top:4px;">—</div>
+                </div>
+
+                <!-- Donut -->
+                <div class="card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                    <div class="card-title">Desglose de ingreso</div>
+                    <div class="donut-wrap">
+                        <svg class="donut-svg" viewBox="0 0 120 120">
+                            <circle cx="60" cy="60" r="45" fill="none" stroke="#f0f0f3" stroke-width="16"/>
+                            <circle id="d-net" cx="60" cy="60" r="45" fill="none" stroke-width="16" stroke-linecap="round"
+                                stroke="var(--babu)" stroke-dasharray="283" stroke-dashoffset="70.7"
+                                transform="rotate(-90 60 60)" style="transition:stroke-dashoffset 0.7s ease;"/>
+                            <circle id="d-clean" cx="60" cy="60" r="45" fill="none" stroke-width="16"
+                                stroke="var(--arches)" stroke-dasharray="283" stroke-dashoffset="240.5"
+                                transform="rotate(-90 60 60)" style="transition:all 0.7s ease;"/>
+                            <circle id="d-fee" cx="60" cy="60" r="45" fill="none" stroke-width="16"
+                                stroke="var(--rausch)" stroke-dasharray="283" stroke-dashoffset="254.7"
+                                transform="rotate(-90 60 60)" style="transition:all 0.7s ease;"/>
+                            <text x="60" y="58" text-anchor="middle" fill="var(--hof)" font-family="Outfit" font-weight="800" font-size="14" id="d-center">—</text>
+                            <text x="60" y="72" text-anchor="middle" fill="var(--foggy)" font-size="8" font-family="Inter">/mes neto</text>
+                        </svg>
+                        <div class="legend">
+                            <div class="legend-row"><span class="legend-dot" style="background:var(--babu)"></span>Ingreso neto<span class="legend-num">75%</span></div>
+                            <div class="legend-row"><span class="legend-dot" style="background:var(--arches)"></span>Limpieza<span class="legend-num">15%</span></div>
+                            <div class="legend-row"><span class="legend-dot" style="background:var(--rausch)"></span>Comisión<span class="legend-num">10%</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Context: Market median -->
+                <div class="card">
+                    <div class="card-title">Contexto del mercado</div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                        <div>
+                            <div class="kpi-label">Precio mediana</div>
+                            <div style="font-family:var(--font-heading);font-size:1.1rem;font-weight:700;color:var(--hof);" class="anim" id="ctx-med">—</div>
+                            <div class="kpi-sub">la mitad cobra menos</div>
+                        </div>
+                        <div>
+                            <div class="kpi-label">Ocupación promedio</div>
+                            <div style="font-family:var(--font-heading);font-size:1.1rem;font-weight:700;color:var(--hof);" class="anim" id="ctx-ocu">—</div>
+                            <div class="kpi-sub">promedio del segmento</div>
+                        </div>
+                        <div>
+                            <div class="kpi-label">Noches ocupadas/mes</div>
+                            <div style="font-family:var(--font-heading);font-size:1.1rem;font-weight:700;color:var(--hof);" class="anim" id="ctx-nights">—</div>
+                            <div class="kpi-sub">de 30 disponibles</div>
+                        </div>
+                        <div>
+                            <div class="kpi-label">Ingreso diario</div>
+                            <div style="font-family:var(--font-heading);font-size:1.1rem;font-weight:700;color:var(--hof);" class="anim" id="ctx-daily">—</div>
+                            <div class="kpi-sub">promedio por día</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Segment label -->
+                <div class="card" style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;">
+                    <div class="kpi-label">Segmento seleccionado</div>
+                    <div style="font-family:var(--font-heading);font-size:1rem;font-weight:700;color:var(--hof);margin:6px 0;" id="seg-label">Manhattan · Casa/depto entero</div>
+                    <div class="kpi-sub" id="seg-sub">Rango de precio: $143 – $259</div>
+                    <div style="margin-top:10px;">
+                        <div class="kpi-label" style="margin-bottom:4px;">Ingreso anual promedio real</div>
+                        <div style="font-family:var(--font-heading);font-size:1.4rem;font-weight:800;color:var(--rausch);" class="anim" id="seg-ing">—</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ PANEL 2: COMPARADOR ============ -->
+    <div class="panel" id="p-compare">
+
+        <!-- Selectors row -->
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-shrink:0;">
+            <select class="select-custom" id="cmp-b1" style="flex:1;">
+                <option value="Manhattan" selected>Manhattan</option>
+                <option value="Brooklyn">Brooklyn</option>
+                <option value="Queens">Queens</option>
+                <option value="Bronx">Bronx</option>
+                <option value="Staten Island">Staten Island</option>
+            </select>
+            <div class="vs-circle">VS</div>
+            <select class="select-custom" id="cmp-b2" style="flex:1;">
+                <option value="Manhattan">Manhattan</option>
+                <option value="Brooklyn" selected>Brooklyn</option>
+                <option value="Queens">Queens</option>
+                <option value="Bronx">Bronx</option>
+                <option value="Staten Island">Staten Island</option>
+            </select>
+            <div style="display:flex;gap:4px;">
+                <button class="toggle-btn active" data-v="Entire home/apt" id="cmp-rt-1">Casa/depto</button>
+                <button class="toggle-btn" data-v="Private room" id="cmp-rt-2">Privada</button>
+                <button class="toggle-btn" data-v="Shared room" id="cmp-rt-3">Compartida</button>
+            </div>
+        </div>
+
+        <div class="content-grid g-2x2">
+            <!-- Comparison bars -->
+            <div class="card" style="grid-column:1/3;">
+                <div class="card-title">Comparación detallada <span class="card-subtitle" id="cmp-subtitle">Manhattan vs. Brooklyn</span></div>
+                <div id="cmp-bars"></div>
+            </div>
+
+            <!-- Saturation 1 -->
+            <div class="card">
+                <div class="card-title">Saturación — <span id="sat-n1">Manhattan</span></div>
+                <div style="margin-top:auto;">
+                    <div class="sat-bar-bg"><div class="sat-bar-fill" id="sat-f1" style="width:44%;"></div></div>
+                    <div class="sat-labels"><span>Baja</span><span id="sat-v1" style="font-weight:600;color:var(--arches);">44%</span><span>Alta</span></div>
+                    <div style="font-size:0.65rem;color:var(--text-muted);margin-top:6px;" id="sat-d1">Competencia moderada-alta</div>
+                </div>
+            </div>
+
+            <!-- Saturation 2 -->
+            <div class="card">
+                <div class="card-title">Saturación — <span id="sat-n2">Brooklyn</span></div>
+                <div style="margin-top:auto;">
+                    <div class="sat-bar-bg"><div class="sat-bar-fill" id="sat-f2" style="width:41%;"></div></div>
+                    <div class="sat-labels"><span>Baja</span><span id="sat-v2" style="font-weight:600;color:var(--arches);">41%</span><span>Alta</span></div>
+                    <div style="font-size:0.65rem;color:var(--text-muted);margin-top:6px;" id="sat-d2">Competencia moderada</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ PANEL 3: ASESOR ============ -->
+    <div class="panel" id="p-advisor">
+
+        <div class="content-grid g-3col">
+            <!-- Col 1: Inputs -->
+            <div class="card" style="display:flex;flex-direction:column;">
+                <div class="card-title">Tu perfil de inversión</div>
+                <div class="control-group">
+                    <div class="control-label">Presupuesto mensual</div>
+                    <div class="slider-row">
+                        <input type="range" id="sl-budget" min="500" max="10000" value="3000" step="100" style="flex:1;">
+                        <span class="slider-val" id="sv-budget">$3,000</span>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <div class="control-label">Tolerancia al riesgo</div>
+                    <div class="risk-group" id="risk-grp">
+                        <button class="risk-btn r-con" data-v="conservative">Conservador</button>
+                        <button class="risk-btn" data-v="moderate">Moderado</button>
+                        <button class="risk-btn" data-v="aggressive">Agresivo</button>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <div class="control-label">Borough preferido</div>
+                    <select class="select-custom" id="adv-borough">
+                        <option value="best">Mejor opción (auto)</option>
+                        <option value="Manhattan">Manhattan</option>
+                        <option value="Brooklyn">Brooklyn</option>
+                        <option value="Queens">Queens</option>
+                        <option value="Bronx">Bronx</option>
+                        <option value="Staten Island">Staten Island</option>
+                    </select>
+                </div>
+                <div style="margin-top:auto;">
+                    <div class="card-title" style="margin-bottom:8px;">Vecindarios recomendados</div>
+                    <div class="nb-pills" id="nb-list"></div>
+                </div>
+            </div>
+
+            <!-- Col 2: Score + Recommendation -->
+            <div style="display:flex;flex-direction:column;gap:12px;">
+                <div class="card" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                    <div class="card-title">Puntaje de inversión</div>
+                    <div class="score-wrap">
+                        <svg class="score-svg" viewBox="0 0 120 120">
+                            <circle class="score-bg" cx="60" cy="60" r="50"/>
+                            <circle class="score-fill" id="sc-fill" cx="60" cy="60" r="50"
+                                stroke="url(#scG)" stroke-dasharray="314.2" stroke-dashoffset="157.1"/>
+                            <defs>
+                                <linearGradient id="scG" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="var(--babu)"/>
+                                    <stop offset="100%" stop-color="var(--arches)"/>
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                        <div class="score-num" id="sc-num">72</div>
+                        <div class="score-label">de 100 puntos</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-title">Recomendación</div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                        <div><div class="kpi-label">Tipo recomendado</div><div style="font-weight:700;font-size:0.82rem;color:var(--babu);" id="rec-room">Casa/depto entero</div></div>
+                        <div><div class="kpi-label">Borough óptimo</div><div style="font-weight:700;font-size:0.82rem;color:var(--arches);" id="rec-borough">Brooklyn</div></div>
+                        <div><div class="kpi-label">ROI esperado</div><div style="font-family:var(--font-heading);font-weight:800;font-size:1rem;color:var(--hof);" id="rec-roi">18.5%</div></div>
+                        <div><div class="kpi-label">Punto de equilibrio</div><div style="font-family:var(--font-heading);font-weight:800;font-size:1rem;color:var(--rausch);" id="rec-break">8 meses</div></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Col 3: Report Card -->
+            <div class="card" style="display:flex;flex-direction:column;">
+                <div class="card-title">Boleta de inversión</div>
+                <div class="grade-row" style="margin-bottom:12px;">
+                    <div class="grade-box"><div class="grade-letter g-green" id="gr-rent">A</div><div class="grade-name">Rentab.</div></div>
+                    <div class="grade-box"><div class="grade-letter g-orange" id="gr-risk">B+</div><div class="grade-name">Riesgo</div></div>
+                    <div class="grade-box"><div class="grade-letter g-green" id="gr-dem">A</div><div class="grade-name">Demanda</div></div>
+                    <div class="grade-box"><div class="grade-letter g-orange" id="gr-comp">B</div><div class="grade-name">Compet.</div></div>
+                    <div class="grade-box"><div class="grade-letter g-green" id="gr-loc">A+</div><div class="grade-name">Ubicación</div></div>
+                </div>
+                <div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;">
+                    <div class="kpi-label">Ingreso neto mensual estimado</div>
+                    <div style="font-family:var(--font-heading);font-size:1.6rem;font-weight:800;color:var(--babu);margin:4px 0;" id="adv-net">—</div>
+                    <div class="kpi-sub">después de comisiones y gastos</div>
+                    <div style="margin-top:16px;">
+                        <div class="kpi-label">Ingreso anual proyectado</div>
+                        <div style="font-family:var(--font-heading);font-size:1.3rem;font-weight:700;color:var(--hof);margin-top:2px;" id="adv-annual">—</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div><!-- /app -->
+
+<script>
+// ============================================
+// DATA
+// ============================================
+const MD = {
+    'Manhattan|Entire home/apt':{count:13198,price_avg:249,price_median:191,price_p25:143,price_p75:259,ocu_avg:67.9,ing_avg:56559,reviews_avg:0.86,min_nights_avg:10.5},
+    'Manhattan|Private room':{count:7982,price_avg:117,price_median:90,price_p25:68,price_p75:120,ocu_avg:72.1,ing_avg:27980,reviews_avg:1.15,min_nights_avg:5.4},
+    'Manhattan|Shared room':{count:480,price_avg:89,price_median:69,price_p25:49,price_p75:90,ocu_avg:62.0,ing_avg:21626,reviews_avg:1.33,min_nights_avg:6.8},
+    'Brooklyn|Entire home/apt':{count:9558,price_avg:178,price_median:145,price_p25:105,price_p75:199,ocu_avg:73.4,ing_avg:45188,reviews_avg:1.13,min_nights_avg:6.5},
+    'Brooklyn|Private room':{count:10126,price_avg:77,price_median:65,price_p25:50,price_p75:80,ocu_avg:72.6,ing_avg:19436,reviews_avg:0.99,min_nights_avg:5.5},
+    'Brooklyn|Shared room':{count:411,price_avg:51,price_median:36,price_p25:30,price_p75:50,ocu_avg:51.3,ing_avg:10207,reviews_avg:0.75,min_nights_avg:7.6},
+    'Queens|Entire home/apt':{count:2096,price_avg:147,price_median:120,price_p25:90,price_p75:169,ocu_avg:63.8,ing_avg:30550,reviews_avg:1.64,min_nights_avg:5.4},
+    'Queens|Private room':{count:3372,price_avg:72,price_median:60,price_p25:47,price_p75:75,ocu_avg:59.1,ing_avg:15540,reviews_avg:1.55,min_nights_avg:5.1},
+    'Queens|Shared room':{count:198,price_avg:69,price_median:37,price_p25:30,price_p75:55,ocu_avg:47.3,ing_avg:14603,reviews_avg:1.17,min_nights_avg:4.2},
+    'Bronx|Entire home/apt':{count:379,price_avg:128,price_median:100,price_p25:80,price_p75:140,ocu_avg:56.7,ing_avg:24187,reviews_avg:1.82,min_nights_avg:6.0},
+    'Bronx|Private room':{count:651,price_avg:67,price_median:54,price_p25:40,price_p75:70,ocu_avg:53.0,ing_avg:12503,reviews_avg:1.32,min_nights_avg:3.9},
+    'Bronx|Shared room':{count:60,price_avg:60,price_median:40,price_p25:28,price_p75:57,ocu_avg:57.8,ing_avg:10678,reviews_avg:0.97,min_nights_avg:3.4},
+    'Staten Island|Entire home/apt':{count:176,price_avg:174,price_median:100,price_p25:75,price_p75:155,ocu_avg:51.2,ing_avg:27061,reviews_avg:1.77,min_nights_avg:6.2},
+    'Staten Island|Private room':{count:188,price_avg:62,price_median:50,price_p25:40,price_p75:75,ocu_avg:38.0,ing_avg:8900,reviews_avg:1.44,min_nights_avg:3.6},
+    'Staten Island|Shared room':{count:9,price_avg:57,price_median:30,price_p25:29,price_p75:75,ocu_avg:82.3,ing_avg:14242,reviews_avg:0.74,min_nights_avg:2.3}
+};
+const NB = {
+    Manhattan:['Harlem','Upper West Side',"Hell's Kitchen",'East Village','Upper East Side','Midtown','Chelsea'],
+    Brooklyn:['Williamsburg','Bedford-Stuyvesant','Bushwick','Crown Heights','Greenpoint','Park Slope'],
+    Queens:['Astoria','Long Island City','Flushing','Jamaica','Ridgewood'],
+    Bronx:['Concourse','Mott Haven','Kingsbridge','Longwood'],
+    'Staten Island':['St. George','Tompkinsville','Stapleton']
+};
+const RL = {'Entire home/apt':'Casa/depto entero','Private room':'Hab. privada','Shared room':'Hab. compartida'};
+const TOT = 48884;
+
+function gmd(b,r){return MD[b+'|'+r]||MD['Manhattan|Entire home/apt'];}
+function fmt(n){return n>=1e6?'$'+(n/1e6).toFixed(1)+'M':'$'+n.toLocaleString('en-US');}
+function fnum(n){return n.toLocaleString('en-US');}
+
+// ============================================
+// STATE
+// ============================================
+let S = {
+    borough:'Manhattan', room:'Entire home/apt', price:150, ocu:65, nights:3,
+    cb1:'Manhattan', cb2:'Brooklyn', croom:'Entire home/apt',
+    budget:3000, risk:'conservative', advBor:'best'
+};
+
+// ============================================
+// TABS
+// ============================================
+document.querySelectorAll('.tab').forEach(t=>{
+    t.addEventListener('click',()=>{
+        document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+        t.classList.add('active');
+        document.getElementById('p-'+t.dataset.tab).classList.add('active');
+    });
+});
+
+// Reset
+document.getElementById('btn-reset').addEventListener('click',()=>{
+    S.price=150; S.ocu=65; S.nights=3;
+    document.getElementById('sl-price').value=150;
+    document.getElementById('sl-ocu').value=65;
+    document.getElementById('sl-nights').value=3;
+    document.getElementById('sv-price').textContent='$150';
+    document.getElementById('sv-ocu').textContent='65%';
+    document.getElementById('sv-nights').textContent='3';
+    calcRevenue();
+});
+
+// ============================================
+// MODULE 1: ESTIMADOR
+// ============================================
+// Borough pills
+document.getElementById('borough-pills').addEventListener('click',e=>{
+    const p=e.target.closest('.pill'); if(!p) return;
+    document.querySelectorAll('#borough-pills .pill').forEach(x=>x.classList.remove('active'));
+    p.classList.add('active'); S.borough=p.dataset.v; calcRevenue();
+});
+// Room toggle
+document.getElementById('room-toggle').addEventListener('click',e=>{
+    const b=e.target.closest('.toggle-btn'); if(!b) return;
+    document.querySelectorAll('#room-toggle .toggle-btn').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active'); S.room=b.dataset.v; calcRevenue();
+});
+// Sliders
+const slP=document.getElementById('sl-price'), slO=document.getElementById('sl-ocu'), slN=document.getElementById('sl-nights');
+slP.addEventListener('input',()=>{S.price=+slP.value;document.getElementById('sv-price').textContent='$'+S.price;calcRevenue();});
+slO.addEventListener('input',()=>{S.ocu=+slO.value;document.getElementById('sv-ocu').textContent=S.ocu+'%';calcRevenue();});
+slN.addEventListener('input',()=>{S.nights=+slN.value;document.getElementById('sv-nights').textContent=S.nights;calcRevenue();});
+
+function anim(el,txt){el.classList.add('flash');setTimeout(()=>{el.textContent=txt;el.classList.remove('flash');},120);}
+
+function calcRevenue(){
+    const m=gmd(S.borough,S.room);
+    const nOcc=30*(S.ocu/100), mo=S.price*nOcc, yr=mo*12, dy=mo/30;
+
+    anim(document.getElementById('kpi-monthly'),fmt(Math.round(mo)));
+    anim(document.getElementById('kpi-annual'),fmt(Math.round(yr)));
+    anim(document.getElementById('kpi-avg'),'$'+m.price_avg);
+    anim(document.getElementById('kpi-comp'),fnum(m.count));
+
+    anim(document.getElementById('ctx-med'),'$'+m.price_median);
+    anim(document.getElementById('ctx-ocu'),m.ocu_avg+'%');
+    anim(document.getElementById('ctx-nights'),Math.round(nOcc*10)/10+'');
+    anim(document.getElementById('ctx-daily'),fmt(Math.round(dy)));
+
+    document.getElementById('seg-label').textContent=S.borough+' · '+RL[S.room];
+    document.getElementById('seg-sub').textContent='Rango P25–P75: $'+m.price_p25+' – $'+m.price_p75;
+    anim(document.getElementById('seg-ing'),fmt(m.ing_avg));
+
+    // Gauge
+    let sc=m.ing_avg>0?Math.min(100,Math.round((yr/m.ing_avg)*50)):50;
+    const ocR=S.ocu/Math.max(m.ocu_avg,1);
+    sc=Math.min(100,Math.max(0,Math.round(sc*0.7+ocR*15+15)));
+    const arcL=251.2;
+    document.getElementById('gauge-arc').setAttribute('stroke-dashoffset',arcL-(arcL*sc/100));
+    document.getElementById('gauge-txt').textContent=sc+'%';
+    const msg=document.getElementById('gauge-msg');
+    if(sc>=80){msg.textContent='Excelente — muy por encima del mercado';msg.style.color='var(--babu)';}
+    else if(sc>=60){msg.textContent='Buen posicionamiento competitivo';msg.style.color='var(--arches)';}
+    else if(sc>=40){msg.textContent='Posición promedio';msg.style.color='var(--arches)';}
+    else{msg.textContent='Por debajo del mercado';msg.style.color='var(--rausch)';}
+
+    // Donut
+    const C=2*Math.PI*45;
+    document.getElementById('d-net').setAttribute('stroke-dashoffset',C-C*0.75);
+    const cE=document.getElementById('d-clean');
+    cE.setAttribute('stroke-dashoffset',C-C*0.15);
+    cE.setAttribute('transform','rotate('+ (-90+(0.75)*360) +' 60 60)');
+    const fE=document.getElementById('d-fee');
+    fE.setAttribute('stroke-dashoffset',C-C*0.10);
+    fE.setAttribute('transform','rotate('+ (-90+(0.90)*360) +' 60 60)');
+    document.getElementById('d-center').textContent=fmt(Math.round(mo*0.75));
+}
+
+// ============================================
+// MODULE 2: COMPARADOR
+// ============================================
+const cB1=document.getElementById('cmp-b1'),cB2=document.getElementById('cmp-b2');
+cB1.addEventListener('change',()=>{S.cb1=cB1.value;calcCompare();});
+cB2.addEventListener('change',()=>{S.cb2=cB2.value;calcCompare();});
+
+// Room toggle for comparator
+document.querySelectorAll('#cmp-rt-1,#cmp-rt-2,#cmp-rt-3').forEach(b=>{
+    b.addEventListener('click',()=>{
+        [document.getElementById('cmp-rt-1'),document.getElementById('cmp-rt-2'),document.getElementById('cmp-rt-3')].forEach(x=>x.classList.remove('active'));
+        b.classList.add('active'); S.croom=b.dataset.v; calcCompare();
+    });
+});
+
+function calcCompare(){
+    const d1=gmd(S.cb1,S.croom), d2=gmd(S.cb2,S.croom);
+    document.getElementById('cmp-subtitle').textContent=S.cb1+' vs. '+S.cb2;
+
+    const metrics=[
+        {k:'price_avg',l:'Precio prom.',f:v=>'$'+v,hb:true},
+        {k:'price_median',l:'Mediana',f:v=>'$'+v,hb:true},
+        {k:'ocu_avg',l:'Ocupación',f:v=>v.toFixed(1)+'%',hb:true},
+        {k:'ing_avg',l:'Ingreso anual',f:v=>'$'+fnum(v),hb:true},
+        {k:'reviews_avg',l:'Reseñas/mes',f:v=>v.toFixed(2),hb:true},
+        {k:'count',l:'Listings',f:v=>fnum(v),hb:false}
+    ];
+    const c=document.getElementById('cmp-bars'); c.innerHTML='';
+    metrics.forEach(m=>{
+        const v1=d1[m.k],v2=d2[m.k],mx=Math.max(v1,v2,1);
+        let w1=false,w2=false;
+        if(m.hb){v1>v2?w1=true:w2=true;}else{v1<v2?w1=true:w2=true;}
+        if(v1===v2){w1=false;w2=false;}
+        const r=document.createElement('div');r.className='cmp-row';
+        r.innerHTML=`
+            <div class="cmp-bar-wrap left" style="position:relative;">
+                <div class="cmp-bar bar-left" style="width:${(v1/mx)*100}%;">${m.f(v1)}</div>
+                ${w1?'<span class="winner-tag">MEJOR</span>':''}
+            </div>
+            <div class="cmp-metric">${m.l}</div>
+            <div class="cmp-bar-wrap" style="position:relative;">
+                <div class="cmp-bar bar-right" style="width:${(v2/mx)*100}%;">${m.f(v2)}</div>
+                ${w2?'<span class="winner-tag">MEJOR</span>':''}
+            </div>`;
+        c.appendChild(r);
+    });
+    setTimeout(()=>{c.querySelectorAll('.cmp-bar').forEach(b=>{const w=b.style.width;b.style.width='0%';requestAnimationFrame(()=>{b.style.width=w;});});},30);
+
+    // Saturation
+    [1,2].forEach(n=>{
+        const bor=n===1?S.cb1:S.cb2, d=n===1?d1:d2;
+        const pct=Math.min(100,Math.round((d.count/TOT)*100*3.7));
+        document.getElementById('sat-n'+n).textContent=bor;
+        document.getElementById('sat-f'+n).style.width=pct+'%';
+        const vEl=document.getElementById('sat-v'+n); vEl.textContent=pct+'%';
+        if(pct>=70){vEl.style.color='var(--rausch)';document.getElementById('sat-d'+n).textContent='Mercado saturado — alta competencia';}
+        else if(pct>=40){vEl.style.color='var(--arches)';document.getElementById('sat-d'+n).textContent='Competencia moderada';}
+        else{vEl.style.color='var(--babu)';document.getElementById('sat-d'+n).textContent='Baja saturación — oportunidades';}
+    });
+}
+
+// ============================================
+// MODULE 3: ASESOR
+// ============================================
+const slBud=document.getElementById('sl-budget');
+slBud.addEventListener('input',()=>{S.budget=+slBud.value;document.getElementById('sv-budget').textContent='$'+fnum(S.budget);calcAdvisor();});
+document.getElementById('risk-grp').addEventListener('click',e=>{
+    const b=e.target.closest('.risk-btn');if(!b)return;
+    document.querySelectorAll('#risk-grp .risk-btn').forEach(x=>x.classList.remove('r-con','r-mod','r-agg'));
+    S.risk=b.dataset.v;
+    b.classList.add(S.risk==='conservative'?'r-con':S.risk==='moderate'?'r-mod':'r-agg');
+    calcAdvisor();
+});
+document.getElementById('adv-borough').addEventListener('change',e=>{S.advBor=e.target.value;calcAdvisor();});
+
+function calcAdvisor(){
+    const budget=S.budget,risk=S.risk,pref=S.advBor;
+    const bors=pref==='best'?['Manhattan','Brooklyn','Queens','Bronx','Staten Island']:[pref];
+    const rts=['Entire home/apt','Private room','Shared room'];
+    const rm={conservative:0.7,moderate:1.0,aggressive:1.4};
+    let cands=[];
+    bors.forEach(b=>{rts.forEach(rt=>{
+        const d=gmd(b,rt);
+        const mi=d.price_median*(d.ocu_avg/100)*30, ni=mi*0.75;
+        if(budget<d.price_median*0.3)return;
+        let sc=0;
+        sc+=Math.min(30,(ni/budget)*20);
+        sc+=Math.min(25,(d.ocu_avg/100)*25);
+        sc+=Math.min(20,(d.reviews_avg/2)*20);
+        sc+=Math.min(15,((TOT-d.count)/TOT)*15);
+        sc+=Math.min(10,risk==='aggressive'?10:risk==='moderate'?7:5);
+        sc=Math.round(Math.min(100,sc*rm[risk]));
+        const be=ni>0?Math.max(1,Math.ceil(budget*6/ni)):99;
+        cands.push({borough:b,room:rt,data:d,score:sc,netIncome:ni,breakeven:be,monthlyIncome:mi});
+    });});
+    cands.sort((a,b)=>b.score-a.score);
+    const best=cands[0]||{borough:'Brooklyn',room:'Private room',data:gmd('Brooklyn','Private room'),score:50,netIncome:1500,breakeven:12};
+
+    // Score circle
+    const circ=2*Math.PI*50;
+    document.getElementById('sc-fill').style.strokeDashoffset=circ-(circ*best.score/100);
+    const sn=document.getElementById('sc-num');sn.textContent=best.score;
+    sn.style.color=best.score>=75?'var(--babu)':best.score>=50?'var(--arches)':'var(--rausch)';
+
+    document.getElementById('rec-room').textContent=RL[best.room];
+    document.getElementById('rec-borough').textContent=best.borough;
+    const roi=Math.max(0,((best.netIncome/budget)-1)*100);
+    document.getElementById('rec-roi').textContent=roi.toFixed(1)+'%';
+    document.getElementById('rec-break').textContent=best.breakeven+' meses';
+
+    anim(document.getElementById('adv-net'),fmt(Math.round(best.netIncome)));
+    anim(document.getElementById('adv-annual'),fmt(Math.round(best.netIncome*12)));
+
+    // Grades
+    function gg(s){
+        if(s>=95)return{l:'A+',c:'g-green'};if(s>=85)return{l:'A',c:'g-green'};
+        if(s>=75)return{l:'B+',c:'g-orange'};if(s>=65)return{l:'B',c:'g-orange'};
+        if(s>=50)return{l:'C+',c:'g-gray'};if(s>=35)return{l:'C',c:'g-gray'};
+        return{l:'D',c:'g-red'};
+    }
+    const rS=Math.min(100,(best.netIncome/Math.max(budget,1))*50);
+    const rkS=risk==='conservative'?85:risk==='moderate'?65:40;
+    const dS=Math.min(100,best.data.ocu_avg*1.2+best.data.reviews_avg*10);
+    const cS=Math.max(20,Math.min(100,100-(best.data.count/TOT)*200));
+    const lS=best.data.ocu_avg>60?90:best.data.ocu_avg>40?70:50;
+    [{id:'gr-rent',s:rS},{id:'gr-risk',s:rkS},{id:'gr-dem',s:dS},{id:'gr-comp',s:cS},{id:'gr-loc',s:lS}].forEach(g=>{
+        const gr=gg(g.s);const el=document.getElementById(g.id);
+        el.textContent=gr.l;el.className='grade-letter '+gr.c;
+    });
+
+    // Neighbourhoods
+    const nbs=NB[best.borough]||[];
+    const nl=document.getElementById('nb-list');nl.innerHTML='';
+    nbs.slice(0,5).forEach((n,i)=>{
+        const p=document.createElement('div');p.className='nb-pill';
+        p.innerHTML=`<span class="nb-rank">${i+1}</span>${n}`;nl.appendChild(p);
+    });
+}
+
+// ============================================
+// INIT
+// ============================================
+calcRevenue();
+calcCompare();
+calcAdvisor();
+</script>
+</body>
+</html>
